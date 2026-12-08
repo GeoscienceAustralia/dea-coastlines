@@ -13,9 +13,9 @@ on:
       - 'tests/**'
       - '.github/workflows/dea-coastlines-image.yaml'
       - 'Dockerfile'
-      - 'requirements.in'
-      - 'requirements.txt'
-      - 'setup.py'
+      - 'pyproject.toml'
+      - 'pixi.toml'
+      - 'pixi.lock'
       - 'codecov.yaml'
 
   pull_request:
@@ -27,9 +27,9 @@ on:
       - 'tests/**'
       - '.github/workflows/dea-coastlines-image.yaml'
       - 'Dockerfile'
-      - 'requirements.in'
-      - 'requirements.txt'
-      - 'setup.py'
+      - 'pyproject.toml'
+      - 'pixi.toml'
+      - 'pixi.lock'
       - 'codecov.yaml'
 
   release:
@@ -88,7 +88,8 @@ jobs:
 
           # Run integration tests using Docker. The command sets up datacube access, AWS configuration,
           # and adds volumes to allow access to model outputs outside the container (used to commit outputs
-          # using git). It also provides access to tide model data for the tests.
+          # using git). It also provides access to tide model data for the tests. Only tests/ and data/ are
+          # mounted, as mounting the whole repo over /app would hide the pixi environment in /app/.pixi.
           docker run \
             --net=host \
             --env DATACUBE_DB_URL \
@@ -97,9 +98,10 @@ jobs:
             --env AWS_ACCESS_KEY_ID \
             --env AWS_SECRET_ACCESS_KEY \
             --env AWS_SESSION_TOKEN \
-            --volume ${GITHUB_WORKSPACE}:/app \
+            --volume ${GITHUB_WORKSPACE}/tests:/app/tests \
+            --volume ${GITHUB_WORKSPACE}/data:/app/data \
             --volume ${GITHUB_WORKSPACE}/tide_models:/var/share/tide_models \
-            dea_coastlines pytest -v --cov=coastlines --cov-report=xml tests
+            dea_coastlines pytest -v --cov=coastlines --cov-report=xml:tests/coverage.xml tests
 
       # Commit validation results produced by integration tests back into repo
       - name: Commit validation results into repository
