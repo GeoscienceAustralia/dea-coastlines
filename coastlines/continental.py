@@ -16,6 +16,7 @@ import sys
 
 import fiona
 import click
+import pyogrio
 import numpy as np
 import pandas as pd
 import geohash as gh
@@ -411,8 +412,10 @@ def continental_cli(
     #########################
 
     if include_styles:
+        # styles.csv has no geometry, so geopandas >=1.0 reads it as a plain
+        # DataFrame, which only pyogrio can write as a non-spatial table.
         styles = gpd.read_file(STYLES_FILE)
-        styles.to_file(OUTPUT_GPKG, layer="layer_styles")
+        pyogrio.write_dataframe(styles, OUTPUT_GPKG, layer="layer_styles")
         log.info("Writing styles to OGC GeoPackage file complete")
 
     else:

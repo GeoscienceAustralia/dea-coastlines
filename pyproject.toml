@@ -23,6 +23,7 @@ dependencies = [
     "odc-geo>=0.4.10",
     "odc-ui>=0.2.1",
     "pandas>=2.2.3",
+    "pyogrio>=0.10.0",
     "pyproj>=3.7.0",
     "pyTMD>=2.2.2",
     "python-geohash>=0.8.5",
