@@ -618,7 +618,7 @@ def contours_preprocess(
         dc = datacube.Datacube()
         geodata_da = dc.load(
             product="geodata_coast_100k",
-            like=combined_ds.odc.geobox.compat,
+            like=combined_ds.odc.geobox,
         ).land.squeeze("time")
         ocean_da = xr.apply_ufunc(binary_erosion, geodata_da == 0, disk(10))
     except AttributeError:
