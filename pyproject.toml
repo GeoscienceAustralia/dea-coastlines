@@ -34,6 +34,8 @@ dependencies = [
     "scikit-learn>=1.5.2",
     "scipy>=1.14.1",
     "shapely>=2.0",
+    # SQLAlchemy 2.1 maps postgresql:// URLs to psycopg 3 rather than psycopg2.
+    "sqlalchemy>=2.0,<2.1",
     "tqdm>=4.66.5",
     "xarray>=2024.9.0",
 ]

@@ -2392,6 +2392,7 @@ packages:
   - scikit-learn>=1.5.2
   - scipy>=1.14.1
   - shapely>=2.0
+  - sqlalchemy>=2.0,<2.1
   - tqdm>=4.66.5
   - xarray>=2024.9.0
   requires_python: '>=3.11'
