@@ -1,6 +1,67 @@
+[project]
+name = "dea_coastlines"
+dynamic = ["version"]
+description = "Tools for running Digital Earth Australia Coastlines"
+readme = "README.md"
+license = { text = "Apache License 2.0" }
+authors = [{ name = "Robbi Bishop-Taylor", email = "Robbi.BishopTaylor@ga.gov.au" }]
+requires-python = ">=3.11"
+dependencies = [
+    "affine",
+    "click>=8.1.7",
+    "dask[distributed]>=2024.9.1",
+    "datacube[s3,performance,postgres]>=1.9.10",
+    "dea-tools>=0.4.7",
+    "eo-tides>=0.6.3",
+    "fiona>=1.10.1",
+    "fsspec>=2026.6.0",
+    "geopandas>=0.14",
+    "matplotlib>=3.9.2",
+    "mdutils>=1.6.0",
+    "numpy>=1.26.4",
+    "odc-algo>=1.1.1",
+    "odc-geo>=0.4.10",
+    "odc-ui>=0.2.1",
+    "pandas>=2.2.3",
+    "pyogrio>=0.10.0",
+    "pyproj>=3.7.0",
+    "pyTMD>=2.2.2",
+    "python-geohash>=0.8.5",
+    "pytz>=2024.1",
+    "PyYAML>=6.0.2",
+    "rasterio>=1.4.1",
+    "scikit-image>=0.24.0",
+    "scikit-learn>=1.5.2",
+    "scipy>=1.14.1",
+    "shapely>=2.0",
+    # SQLAlchemy 2.1 maps postgresql:// URLs to psycopg 3 rather than psycopg2.
+    "sqlalchemy>=2.0,<2.1",
+    "tqdm>=4.66.5",
+    "xarray>=2024.9.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/GeoscienceAustralia/dea-coastlines"
+
+[project.scripts]
+deacoastlines-raster = "coastlines.raster:generate_rasters_cli"
+deacoastlines-vector = "coastlines.vector:generate_vectors_cli"
+deacoastlines-continental = "coastlines.continental:continental_cli"
+
+[dependency-groups]
+dev = [
+    "awscli>=1.45.28",
+    "pytest>=9.0.3",
+    "pytest-dependency>=0.6.0",
+    "pytest-cov>=6.0.0",
+]
+
 [build-system]
-requires = ["setuptools>=51.0.0", "wheel", "setuptools_scm[toml]>=3.4"]
+requires = ["setuptools>=80", "setuptools_scm[toml]>=8"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+include = ["coastlines*"]
+
 [tool.setuptools_scm]
-write_to = "coastlines/_version.py"
+version_file = "coastlines/_version.py"

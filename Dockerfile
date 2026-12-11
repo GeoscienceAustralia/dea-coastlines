@@ -1,24 +1,48 @@
-# Base image with:
-# - Ubuntu 22.04
-# - Python 3.10.12
-# - GDAL 3.7.3, released 2023/10/30
-FROM ghcr.io/osgeo/gdal:ubuntu-small-3.7.3
+# Two-stage build: pixi installs the conda-forge environment (Python, GDAL,
+# PROJ, Fiona, psycopg2 and the dea-coastlines package) in the build stage, and
+# only the finished environment is copied into the final image. GDAL comes from
+# conda-forge, so its version no longer depends on the Ubuntu release.
+
+# ---------------------------------------------------------------------------
+# Build stage
+# ---------------------------------------------------------------------------
+FROM ubuntu:24.04 AS build
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# curl downloads pixi; git is needed for setuptools_scm to version the package
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl git && \
+    rm -rf /var/lib/apt/lists/*
+
+# Matches the pixi version that produced pixi.lock. pixi stays out of the
+# final image, so its bundled Rust crates aren't scanned there.
+ARG PIXI_VERSION=0.85.0
+RUN curl -fsSL -o /usr/local/bin/pixi \
+      https://github.com/prefix-dev/pixi/releases/download/v${PIXI_VERSION}/pixi-x86_64-unknown-linux-musl && \
+    chmod +x /usr/local/bin/pixi
+
+WORKDIR /app
+COPY . /app
+
+# Install exactly from pixi.lock. The default environment includes the dev
+# tools needed by the integration tests.
+RUN pixi install --locked -e default
+
+# ---------------------------------------------------------------------------
+# Final image
+# ---------------------------------------------------------------------------
+FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LC_ALL=C.UTF-8 \
     LANG=C.UTF-8
 
-# Install system dependencies and remove the compromised
-# emSign ECC Root CA - G3 certificate from the system trust store.
+# Apply Ubuntu security updates and remove the compromised emSign ECC Root
+# CA - G3 certificate from the system trust store.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-      ca-certificates \
-      openssl \
-      build-essential \
-      git \
-      python3-dev \
-      python3-pip \
-      libpq-dev && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends ca-certificates && \
     if grep -q '^mozilla/emSign_ECC_Root_CA_-_G3.crt$' /etc/ca-certificates.conf; then \
       sed -i \
         's|^mozilla/emSign_ECC_Root_CA_-_G3.crt$|!mozilla/emSign_ECC_Root_CA_-_G3.crt|' \
@@ -31,47 +55,22 @@ RUN apt-get update && \
       2>/dev/null && \
     rm -rf /var/lib/apt/lists/*
 
+# Same path as the build stage, as the editable install and conda packages
+# reference absolute paths.
+COPY --from=build /app /app
 WORKDIR /app
 
-# eMudhra/emSign CA compromise remediation.
-ARG PIP_VERSION=26.2.2
-ARG UV_VERSION=0.13.4
+# Equivalent of activating the environment, set as ENV so it also applies
+# when the entrypoint is bypassed (e.g. a Kubernetes `command` override).
+ENV CONDA_PREFIX=/app/.pixi/envs/default
+ENV PATH="${CONDA_PREFIX}/bin:${PATH}" \
+    GDAL_DATA="${CONDA_PREFIX}/share/gdal" \
+    GDAL_DRIVER_PATH="${CONDA_PREFIX}/lib/gdalplugins" \
+    PROJ_DATA="${CONDA_PREFIX}/share/proj" \
+    CPL_ZIP_ENCODING=UTF-8
 
-COPY requirements.in constraints.txt /app/
-
-# Install pinned packaging tools.
-RUN python3 -m pip install \
-      --no-cache-dir \
-      --upgrade \
-      "pip==${PIP_VERSION}" && \
-    python3 -m pip install \
-      --no-cache-dir \
-      "uv==${UV_VERSION}"
-
-# Resolve dependencies subject to the security constraints.
-RUN uv pip compile \
-      --constraint /app/constraints.txt \
-      /app/requirements.in \
-      -o /app/requirements.txt
-
-# Install resolved dependencies.
-RUN uv pip install \
-      --constraint /app/constraints.txt \
-      -r /app/requirements.txt \
-      --system
-
-COPY . /app
-
-# Install DEA Coastlines while continuing to enforce the
-# eMudhra/emSign dependency constraints.
-RUN uv pip install \
-    . \
-    --system \
-    --constraint /app/constraints.txt
-    
-# Verify the resulting Python environment.
-RUN uv pip check
-
-# Verify DEA Coastlines entry points.
-RUN deacoastlines-raster --help
-RUN deacoastlines-vector --help
+# Verify installation, including ogrmerge.py used by deacoastlines-continental.
+RUN deacoastlines-raster --help && \
+    deacoastlines-vector --help && \
+    deacoastlines-continental --help && \
+    ogrmerge.py --help

@@ -34,7 +34,7 @@ def standardise_source(df):
     remap_dict = {
         "emery": "emery/levelling",
         "levelling": "emery/levelling",
-        "dunefill": np.NaN,
+        "dunefill": np.nan,
         "rtk gps": "gps",
         "photogrammetry": "aerial photogrammetry",
         "stereo photogrammtery": "aerial photogrammetry",
@@ -321,7 +321,7 @@ def waterline_intercept(
         if debug:
             print("Multiple intersections returned")
         return pd.Series(
-            {f"{z_val}_dist": np.NaN, f"{z_val}_x": np.NaN, f"{z_val}_y": np.NaN}
+            {f"{z_val}_dist": np.nan, f"{z_val}_x": np.nan, f"{z_val}_y": np.nan}
         )
 
 
@@ -1318,7 +1318,7 @@ def preprocess_cgc(site, datum=0, overwrite=True):
             profile_df = pd.read_csv(
                 profile_i,
                 usecols=[1, 2, 3],
-                delim_whitespace=True,
+                sep=r"\s+",
                 names=["x", "y", "z"],
             )
             profile_df["date"] = pd.to_datetime(date)
@@ -1449,7 +1449,7 @@ def preprocess_sadew(fname, datum=0, overwrite=False):
     if not os.path.exists(fname_out) or overwrite:
         # Load data and set nodata values to NaN
         wide_df = pd.read_csv(fname).replace(-9999, np.nan)
-        wide_df = wide_df.loc[:, ~wide_df.columns.str.contains("\.")]
+        wide_df = wide_df.loc[:, ~wide_df.columns.str.contains(r"\.")]
         wide_df.columns = wide_df.columns.str.lower()
         wide_df = wide_df.rename({"easting": "x", "northing": "y"}, axis=1)
 
@@ -1904,7 +1904,7 @@ def preprocess_tasmarc(site, datum=0, overwrite=True):
             profile_df = pd.read_csv(
                 profile,
                 comment="#",
-                delim_whitespace=True,
+                sep=r"\s+",
                 header=None,
                 usecols=[0, 1, 2],
                 engine="python",
@@ -2332,7 +2332,7 @@ def deacl_validation(
 
             # Drop any multipart geometries as these are invalid comparisons
             results_df = results_df[
-                results_df.apply(lambda x: x.intersect.type == "Point", axis=1)
+                results_df.apply(lambda x: x.intersect.geom_type == "Point", axis=1)
             ]
             results_df[f"{sat_label}_x"] = gpd.GeoSeries(results_df["intersect"]).x
             results_df[f"{sat_label}_y"] = gpd.GeoSeries(results_df["intersect"]).y
@@ -2701,10 +2701,10 @@ def validation_cli(
             f"Compared to the previous run, it had an:"
         )
         items = [
-            f"RMSE accuracy of **{stats_df.rmse[-1]:.2f} m ( {recent_diff.rmse})**",
-            f"MAE accuracy of **{stats_df.mae[-1]:.2f} m ( {recent_diff.mae})**",
-            f"Bias of **{stats_df['bias'][-1]:.2f} m ( {recent_diff['bias']})**",
-            f"Pearson correlation of **{stats_df['corr'][-1]:.3f} ( {recent_diff['corr']})**",
+            f"RMSE accuracy of **{stats_df.rmse.iloc[-1]:.2f} m ( {recent_diff.rmse})**",
+            f"MAE accuracy of **{stats_df.mae.iloc[-1]:.2f} m ( {recent_diff.mae})**",
+            f"Bias of **{stats_df['bias'].iloc[-1]:.2f} m ( {recent_diff['bias']})**",
+            f"Pearson correlation of **{stats_df['corr'].iloc[-1]:.3f} ( {recent_diff['corr']})**",
         ]
         mdFile.new_list(items=items)
         mdFile.new_paragraph(Html.image(path=f"stats_tests.png", size="950"))

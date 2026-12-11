@@ -1,2 +1,5 @@
 notebooks
 visualisation
+.pixi
+.venv
+*.egg-info

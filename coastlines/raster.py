@@ -591,7 +591,12 @@ def generate_rasters(
     # each satellite pixel to be analysed and filtered/masked based on the
     # tide height at the exact moment of satellite image acquisition.
     try:
-        ds["tide_m"] = pixel_tides(data=ds, model=tide_model, directory=tide_model_dir)
+        # Compute in this process rather than on the cluster: since dask 2025,
+        # computing on the cluster assembles the whole array on one worker,
+        # which can exceed its memory limit for large study areas.
+        ds["tide_m"] = pixel_tides(
+            data=ds, model=tide_model, directory=tide_model_dir, dask_compute=False
+        ).compute(scheduler="threads")
         log.info("Finished modelling tide heights")
 
     except FileNotFoundError:
@@ -632,8 +637,10 @@ def generate_rasters(
     )
     log.info("Completed exporting raster data")
 
-    # Close dask client
+    # Close the client, then the cluster, so workers shut down with the
+    # scheduler instead of losing it at interpreter exit
     client.close()
+    cluster.close()
 
 
 @click.command()
