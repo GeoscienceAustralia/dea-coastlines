@@ -11,7 +11,7 @@
 #     * Writes outputs to GeoPackage and zipped shapefiles
 
 
-import subprocess
+import os
 import sys
 
 import fiona
@@ -21,7 +21,6 @@ import numpy as np
 import pandas as pd
 import geohash as gh
 import geopandas as gpd
-from glob import glob
 from pathlib import Path
 
 from coastlines.utils import configure_logging, STYLES_FILE
@@ -180,11 +179,11 @@ def continental_cli(
 
     # Combine annual shorelines into a single continental layer
     if shorelines:
-        subprocess.run(
-            ["ogrmerge.py", "-o", OUTPUT_GPKG, *sorted(glob(shoreline_paths))]
-            + ["-single", "-overwrite_ds", "-t_srs", "epsg:3577"]
-            + ["-nln", "shorelines_annual"],
-            check=True,
+        os.system(
+            f"ogrmerge.py -o "
+            f"{OUTPUT_GPKG} {shoreline_paths} "
+            f"-single -overwrite_ds -t_srs epsg:3577 "
+            f"-nln shorelines_annual"
         )
         log.info("Merging annual shorelines complete")
 
@@ -193,11 +192,11 @@ def continental_cli(
 
     # Combine rates of change stats points into single continental layer
     if ratesofchange:
-        subprocess.run(
-            ["ogrmerge.py", "-o", OUTPUT_GPKG, *sorted(glob(ratesofchange_paths))]
-            + ["-single", "-update", "-t_srs", "epsg:3577"]
-            + ["-nln", "rates_of_change"],
-            check=True,
+        os.system(
+            f"ogrmerge.py "
+            f"-o {OUTPUT_GPKG} {ratesofchange_paths} "
+            f"-single -update -t_srs epsg:3577 "
+            f"-nln rates_of_change"
         )
         log.info("Merging rates of change points complete")
 

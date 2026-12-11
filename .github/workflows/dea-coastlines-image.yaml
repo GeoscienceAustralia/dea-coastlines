@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 0
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::060378307146:role/github-actions-dea-notebooks--sandbox
           aws-region: ap-southeast-2
@@ -59,9 +59,7 @@ jobs:
       - name: Get database credentials
         run: |
           username_password=$(aws ssm get-parameter --name /dea-sandbox-eks/sandbox_reader/db.creds --with-decryption  --query Parameter.Value --output text)
-          # ODC_DEFAULT_DB_URL is the datacube 1.9+ name; DATACUBE_DB_URL is kept for older tools.
           echo DATACUBE_DB_URL=postgresql://${username_password}@localhost:5432/odc >> $GITHUB_ENV
-          echo ODC_DEFAULT_DB_URL=postgresql://${username_password}@localhost:5432/odc >> $GITHUB_ENV
 
       - name: Open port forward to RDS
         run: |
@@ -95,7 +93,6 @@ jobs:
           docker run \
             --net=host \
             --env DATACUBE_DB_URL \
-            --env ODC_DEFAULT_DB_URL \
             --env AWS_SESSION_TOKEN \
             --env AWS_REGION \
             --env AWS_ACCESS_KEY_ID \
@@ -108,7 +105,7 @@ jobs:
 
       # Commit validation results produced by integration tests back into repo
       - name: Commit validation results into repository
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@v4
         if: github.event_name == 'pull_request'
         continue-on-error: true
         with:
@@ -127,10 +124,9 @@ jobs:
 
       # Upload code coverage results
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: tests/coverage.xml
+        uses: codecov/codecov-action@v3
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
       # Add output GeoPackage data to Actions artifact so it can be downloaded
       - uses: actions/upload-artifact@v4
@@ -171,7 +167,7 @@ jobs:
           >> $GITHUB_ENV
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@v1
         with:
           role-to-assume: arn:aws:iam::538673716275:role/github-actions-role
           aws-region: ap-southeast-2
