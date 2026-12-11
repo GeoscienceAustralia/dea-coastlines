@@ -632,8 +632,10 @@ def generate_rasters(
     )
     log.info("Completed exporting raster data")
 
-    # Close dask client
+    # Close the client, then the cluster, so workers shut down with the
+    # scheduler instead of losing it at interpreter exit
     client.close()
+    cluster.close()
 
 
 @click.command()
